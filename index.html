@@ -149,6 +149,7 @@
         border: 3px solid transparent;
         background-color: rgba(11, 17, 32, 0.88);
         backdrop-filter: blur(6px);
+        white-space: nowrap;
       }
 
       .big-result-banner.success .big-result-text {
@@ -157,10 +158,16 @@
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 28px rgba(16, 185, 129, 0.35);
       }
 
-      .big-result-banner.fail .big-result-text {
+      .big-result-banner.fail .big-result-text,
+      .big-result-banner.timeout .big-result-text {
         color: var(--accent-red);
         border-color: rgba(239, 68, 68, 0.85);
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 28px rgba(239, 68, 68, 0.38);
+      }
+
+      .big-result-banner.timeout .big-result-text {
+        font-size: clamp(1.9rem, 3.8vw, 3.05rem);
+        padding: 12px 24px;
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -2802,17 +2809,23 @@
             clearTimeout(state.bigResultTimerId);
             state.bigResultTimerId = null;
           }
-          els.bigResultBanner.classList.remove("active", "success", "fail");
+          els.bigResultBanner.classList.remove("active", "success", "fail", "timeout");
         }
 
         function triggerBigResult(kind) {
           clearBigResult();
-          els.bigResultText.textContent = kind === "correct" ? "성공" : "실패";
+          let label = "실패";
+          let stateClass = "fail";
+          if (kind === "correct") {
+            label = "성공";
+            stateClass = "success";
+          } else if (kind === "timeout") {
+            label = "시간초과";
+            stateClass = "timeout";
+          }
+          els.bigResultText.textContent = label;
           void els.bigResultBanner.offsetWidth;
-          els.bigResultBanner.classList.add(
-            "active",
-            kind === "correct" ? "success" : "fail"
-          );
+          els.bigResultBanner.classList.add("active", stateClass);
           state.bigResultTimerId = setTimeout(function () {
             els.bigResultBanner.classList.remove("active");
             state.bigResultTimerId = null;
@@ -2976,7 +2989,7 @@
           state.stress = Math.min(MAX_STRESS, state.stress + stressGain);
 
           triggerEdgeGlow("wrong");
-          triggerBigResult("wrong");
+          triggerBigResult("timeout");
           playSfx("wrong");
 
           if (state.stress >= MAX_STRESS) {
